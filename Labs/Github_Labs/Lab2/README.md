@@ -8,6 +8,8 @@
 - Added a stratified 80/20 train/test split (`random_state=42`). The original trained and evaluated on the same data, which inflated the metrics.
 - Saves the held-out test set to `data/X_test.pickle` and `data/y_test.pickle` for evaluation.
 - Updated MLflow logging: corrected the dataset name, added train and test sizes as parameters, and logs train accuracy, test accuracy, and test F1 score.
+- Replaced the random forest with a pipeline of `StandardScaler` and `LogisticRegression`. The features go from under 1 to over 1000, so they get scaled first. The scaler is only fit on the training data and gets saved together with the model.
+- MLflow logs to a SQLite file (`mlflow.db`) now instead of the `./mlruns` folder.
 
 ### Evaluation (`src/evaluate_model.py`)
 - Evaluates the model on the saved held-out test set.
@@ -39,12 +41,12 @@ python src/train_model.py --timestamp local
 python src/evaluate_model.py --timestamp local
 ```
 
-The training script runs every experiment in `experiment_config.json`, prints each model's cross-validation score, and saves the best model. The evaluation script prints that model's metrics on the held-out test set.
+The training script trains the model on 80% of the data, logs the run to MLflow and saves the model as `model_local_dt_model.joblib`. The evaluation script tests it on the other 20%, prints the metrics and saves them to `local_metrics.json`.
 
 ### 4. View the experiments in MLflow
 
 ```bash
-mlflow ui --backend-store-uri ./mlruns
+mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
 # Using GitHub Actions for Model Training and Versioning
